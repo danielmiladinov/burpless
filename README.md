@@ -14,6 +14,7 @@ Library name inspired by [Roman Ostash](https://github.com/Romacoding).
   - [Copy and Paste the Step Functions](#copy-and-paste-the-step-functions)
   - [Burpless Step Functions](#burpless-step-functions)
     - [State](#state)
+    - [Custom parameter types](#custom-parameter-types)
     - [Type Hints](#type-hints)
   - [Update the Step Functions to Pass the Test](#update-the-step-functions-to-pass-the-test)
 - [License](#license)
@@ -226,6 +227,34 @@ You are free to write your feature tests any way you like, but a typical approac
   Typically you would observe the return value and add that to the state as well before returning.
 - Assert: Based on whatever rules in your system about the relationship between inputs into and outputs coming from the
   system under test, make assertions about the expected output value, compared to the actual output value.
+
+#### Custom parameter types
+
+A named parameter type converts text matched by a Cucumber expression into a
+value passed to the step function. Add the type declaration to the same glue
+vector as the steps that use it:
+
+```clojure
+(require '[burpless :refer [parameter-type step]])
+
+(def glue
+  [(parameter-type
+     {:name "item-count"
+      :regexps [#"(\d+) items"]
+      :to-type Long
+      :transform (fn [digits] (Long/valueOf digits))})
+   (step :Given "the cart contains {item-count}"
+         (fn [state ^Long count]
+           (assoc state :count count)))])
+```
+
+The step `Given the cart contains 12 items` stores the number `12` in the
+scenario state. `:regexps` supplies the regex patterns. A transform receives
+the captured pieces and returns a value of `:to-type`. Use the type hint
+on the step argument to match the type declaration.
+
+The runnable [custom parameter tests](test/custom_parameter_types_test.clj)
+show multiple custom parameters in one step.
 
 #### Type Hints
 Cucumber-JVM provides snippets for you, for every step in the feature file that wasn't matched to one of your step functions.
