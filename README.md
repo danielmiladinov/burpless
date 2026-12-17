@@ -15,6 +15,7 @@ Library name inspired by [Roman Ostash](https://github.com/Romacoding).
   - [Burpless Step Functions](#burpless-step-functions)
     - [State](#state)
     - [Type Hints](#type-hints)
+    - [Custom DataTable types](#custom-datatable-types)
   - [Update the Step Functions to Pass the Test](#update-the-step-functions-to-pass-the-test)
 - [License](#license)
 
@@ -242,6 +243,42 @@ Cucumber-JVM calls your step functions. For your convenience, the step function 
 [type hints](https://clojure.org/reference/java_interop#typehints) derived from the step argument information provided
 by Cucumber-JVM. Of course, they are optional and you a free to remove them, if you so choose. Just be aware that
 removing the type hints might negatively impact test execution performance somewhat.
+
+#### Custom DataTable types
+
+For a table with column headers, use `:from-type :entry` to turn each body
+row into a record. Give the step function metadata that names the resulting
+record type and a Java list type hint on the argument:
+
+```clojure
+(require '[burpless :refer [datatable-type step]])
+(import 'java.util.List)
+
+(defrecord Book [title author])
+
+(def glue
+  [(datatable-type
+     {:from-type :entry
+      :to-type Book
+      :transform (fn [{:strs [title author]}]
+                   (->Book title author))})
+   (step :Given "these books are on the shelf"
+         ^{:datatable [Book]}
+         (fn [state ^List books]
+           (assoc state :books books)))])
+```
+
+```gherkin
+Given these books are on the shelf
+  | title     | author    |
+  | North Bay | Ada Green |
+```
+
+Cucumber uses the first row as the entry keys. The transform receives a map
+with string keys and returns a `Book`. Other `:from-type` values provide the
+whole DataTable (`:table`), a list of cells (`:row`) or an individual string
+(`:cell`). The [custom DataTable tests](test/custom_datatable_types_test.clj)
+show how the hint changes for those cases.
 
 ### Update the Step Functions to Pass the Test
 While you might be able to come up with something slightly different, here's one possible implementation
